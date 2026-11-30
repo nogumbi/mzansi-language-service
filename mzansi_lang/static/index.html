@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mzansi Language Service</title>
+<style>
+  :root {
+    --bg: #f6f5f1;
+    --card: #ffffff;
+    --ink: #1d232b;
+    --muted: #5b6570;
+    --line: #dcdcd4;
+    --accent: #0f6b5c;
+    --accent-ink: #ffffff;
+    --error-bg: #fdecea;
+    --error-ink: #8a1c12;
+    --radius: 10px;
+
+    /* Part of speech groups */
+    --pos-noun: #dbeafe;   --pos-noun-ink: #1e3a8a;
+    --pos-verb: #dcfce7;   --pos-verb-ink: #14532d;
+    --pos-prop: #ede9fe;   --pos-prop-ink: #4c1d95;
+    --pos-mod:  #fef3c7;   --pos-mod-ink:  #78350f;
+    --pos-func: #fce7f3;   --pos-func-ink: #831843;
+    --pos-punc: #eceff1;   --pos-punc-ink: #37474f;
+    --pos-other:#e0f2f1;   --pos-other-ink:#134e4a;
+
+    /* Entity labels */
+    --ent-pers: #fde68a; --ent-org: #bfdbfe; --ent-loc: #bbf7d0; --ent-misc: #fbcfe8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header, main, footer { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+  header { padding-top: 32px; }
+  h1 { margin: 0 0 4px; font-size: 1.75rem; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; margin: 20px 0;
+  }
+  label, .label { font-weight: 600; display: block; margin-bottom: 6px; }
+  textarea {
+    width: 100%; min-height: 130px; resize: vertical; padding: 12px;
+    font: inherit; border: 1px solid var(--line); border-radius: 8px; background: #fcfcfa;
+  }
+  select {
+    font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fcfcfa; min-width: 220px; max-width: 100%;
+  }
+  textarea:focus, select:focus, button:focus-visible, input:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px;
+  }
+  .samples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 0; }
+  .samples span { color: var(--muted); font-size: .9rem; margin-right: 4px; }
+  .controls { display: grid; gap: 18px; grid-template-columns: auto 1fr; margin-top: 18px; }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; } select { width: 100%; } }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .tasks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .tasks label { font-weight: 400; display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+  .tasks label.unavailable { color: var(--muted); text-decoration: line-through; }
+  .actions { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button {
+    font: inherit; border-radius: 8px; padding: 9px 16px; cursor: pointer;
+    border: 1px solid var(--line); background: #fcfcfa; color: var(--ink);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .chip-button { padding: 4px 12px; border-radius: 999px; font-size: .9rem; }
+  #status { color: var(--muted); font-size: .95rem; }
+  .error { background: var(--error-bg); color: var(--error-ink); padding: 12px 14px; border-radius: 8px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  section + section { margin-top: 24px; }
+  .detected { margin: 0 0 16px; }
+  .detected strong { color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex; flex-direction: column; align-items: center; border-radius: 8px;
+    padding: 4px 9px; background: var(--pos-other); color: var(--pos-other-ink); line-height: 1.25;
+  }
+  .chip .tag { font-size: .7rem; font-weight: 700; letter-spacing: .03em; opacity: .85; }
+  .chip.plain { background: #f1f1ec; color: var(--ink); }
+  .pos-noun { background: var(--pos-noun); color: var(--pos-noun-ink); }
+  .pos-verb { background: var(--pos-verb); color: var(--pos-verb-ink); }
+  .pos-prop { background: var(--pos-prop); color: var(--pos-prop-ink); }
+  .pos-mod  { background: var(--pos-mod);  color: var(--pos-mod-ink); }
+  .pos-func { background: var(--pos-func); color: var(--pos-func-ink); }
+  .pos-punc { background: var(--pos-punc); color: var(--pos-punc-ink); }
+  .pos-other { background: var(--pos-other); color: var(--pos-other-ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .85rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1px solid rgb(0 0 0 / 18%); }
+  .entity-text { white-space: pre-wrap; font-size: 1.05rem; line-height: 2; }
+  mark { border-radius: 5px; padding: 2px 4px; color: var(--ink); }
+  mark small { font-size: .65rem; font-weight: 700; margin-left: 4px; letter-spacing: .04em; }
+  .ent-PERS { background: var(--ent-pers); } .ent-ORG { background: var(--ent-org); }
+  .ent-LOC { background: var(--ent-loc); }   .ent-MISC { background: var(--ent-misc); }
+  ol.sentences { margin: 0; padding-left: 22px; }
+  ol.sentences li + li { margin-top: 4px; }
+  details summary { cursor: pointer; color: var(--muted); }
+  pre { overflow: auto; background: #f3f3ee; padding: 12px; border-radius: 8px; font-size: .8rem; }
+  .empty { color: var(--muted); font-style: italic; }
+  footer { color: var(--muted); font-size: .85rem; padding-bottom: 32px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mzansi Language Service</h1>
+  <p>Tokenise, tag and find names in South African languages. Built on ctextcore.</p>
+</header>
+
+<main>
+  <form class="card" id="form">
+    <label for="text">Text</label>
+    <textarea id="text" name="text" maxlength="5000" required
+      placeholder="Type or paste text in any of the eleven supported languages"></textarea>
+    <div class="samples" id="samples"><span>Try a sample:</span></div>
+
+    <div class="controls">
+      <div>
+        <label for="language">Language</label>
+        <select id="language" name="language">
+          <option value="auto">Auto detect</option>
+        </select>
+      </div>
+      <fieldset>
+        <legend class="label">Tasks</legend>
+        <div class="tasks" id="tasks"></div>
+      </fieldset>
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="primary" id="analyse">Analyse</button>
+      <button type="button" id="identify">Identify language only</button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+
+  <div class="card" id="results" hidden aria-live="polite"></div>
+</main>
+
+<footer>
+  An independent portfolio project. Language technology by
+  <a href="https://github.com/ctextdev/ctextcore">ctextcore</a> from the Centre for Text Technology,
+  North-West University (Apache 2.0). API docs at <a href="/docs">/docs</a>.
+</footer>
+
+<script>
+"use strict";
+
+const SAMPLES = [
+  { label: "isiZulu", lang: "zu",
+    text: "UNelson Mandela wazalelwa eMvezo. Waba ngumongameli waseNingizimu Afrika ngo-1994." },
+  { label: "isiXhosa", lang: "xh",
+    text: "UNelson Mandela wazalelwa eMvezo eMpuma Koloni. Waba ngumongameli woMzantsi Afrika ngo-1994." },
+  { label: "Setswana", lang: "tn",
+    text: "Seretse Khama e ne e le Tautona wa ntlha wa Botswana. Ke a leboga thata." },
+  { label: "Sesotho", lang: "st",
+    text: "Moshoeshoe e ne e le morena wa pele wa Basotho. Ke a leboha haholo." },
+];
+
+// Tasks shown as checkboxes, in this order. Language identification has its own button.
+const ANALYSIS_TASKS = ["tokenise", "sentences", "pos", "entities"];
+const DEFAULT_TASKS = new Set(["tokenise", "pos", "entities"]);
+
+// Part of speech tags differ per language; group them by prefix for colour.
+const POS_GROUPS = [
+  ["punc", /^(PUNC|PUN|\W)/i, "Punctuation"],
+  ["prop", /^(NPP|NPROP|PROP|NLOC|NP\b)/i, "Proper noun / locative"],
+  ["noun", /^N/i, "Noun"],
+  ["verb", /^(V|AUX|COP)/i, "Verb"],
+  ["mod", /^(ADJ|ADV|REL|NUM|QUANT|ENUM)/i, "Modifier"],
+  ["func", /^(POSS|PRO|PRON|DEM|CONJ|CDEM|PREP|PART|DET|INTERJ|INT|IDEO|HORT)/i, "Function word"],
+];
+const ENTITY_LABELS = { PERS: "Person", ORG: "Organisation", LOC: "Location", MISC: "Other" };
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+let languageTasks = {};   // code -> [task names]
+let taskLabels = {};      // task name -> label
+
+async function api(path, body) {
+  const response = await fetch(path, body ? {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  } : undefined);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = data.error?.message
+      || (Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join("; ") : null)
+      || `Request failed (${response.status})`;
+    throw new Error(message);
+  }
+  return data;
+}
+
+async function init() {
+  SAMPLES.forEach((sample) => {
+    const button = el("button", { type: "button", className: "chip-button", textContent: sample.label });
+    button.addEventListener("click", () => {
+      $("text").value = sample.text;
+      $("language").value = sample.lang;
+      updateTaskAvailability();
+    });
+    $("samples").append(button);
+  });
+
+  try {
+    const [languages, tasks] = await Promise.all([api("/languages"), api("/tasks")]);
+    languages.forEach((lang) => {
+      languageTasks[lang.code] = lang.tasks;
+      $("language").append(el("option", { value: lang.code, textContent: `${lang.name} (${lang.code})` }));
+    });
+    tasks.forEach((task) => { taskLabels[task.name] = task.label; });
+    ANALYSIS_TASKS.filter((name) => taskLabels[name]).forEach((name) => {
+      const box = el("input", { type: "checkbox", name: "task", value: name, checked: DEFAULT_TASKS.has(name) });
+      const label = el("label", {}, box, taskLabels[name]);
+      label.dataset.task = name;
+      $("tasks").append(label);
+    });
+    $("text").value = SAMPLES[0].text;
+    $("language").value = SAMPLES[0].lang;
+    updateTaskAvailability();
+  } catch (error) {
+    showError(`Could not reach the service: ${error.message}`);
+  }
+}
+
+function updateTaskAvailability() {
+  const code = $("language").value;
+  document.querySelectorAll("#tasks label").forEach((label) => {
+    const available = code === "auto" || (languageTasks[code] || []).includes(label.dataset.task);
+    label.classList.toggle("unavailable", !available);
+    label.title = available ? "" : "Not available for this language";
+    label.querySelector("input").disabled = !available;
+  });
+}
+
+function selectedTasks() {
+  return [...document.querySelectorAll("#tasks input:checked:not(:disabled)")].map((box) => box.value);
+}
+
+async function run(action) {
+  const text = $("text").value;
+  if (!text.trim()) { showError("Please enter some text."); return; }
+  setBusy(true);
+  try {
+    if (action === "identify") {
+      renderIdentification(await api("/identify-language", { text }));
+    } else {
+      const tasks = selectedTasks();
+      if (!tasks.length) { showError("Please choose at least one task."); return; }
+      renderAnalysis(text, await api("/analyse", { text, language: $("language").value, tasks }));
+    }
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function setBusy(busy) {
+  $("analyse").disabled = busy;
+  $("identify").disabled = busy;
+  $("status").textContent = busy ? "Working... the first request for a language can take a while as models load." : "";
+}
+
+function showResults(...nodes) {
+  $("results").replaceChildren(...nodes);
+  $("results").hidden = false;
+}
+
+function showError(message) {
+  showResults(el("div", { className: "error", textContent: message }));
+}
+
+function rawJson(data) {
+  return el("details", {}, el("summary", { textContent: "Raw JSON" }),
+    el("pre", { textContent: JSON.stringify(data, null, 2) }));
+}
+
+function renderIdentification(data) {
+  const summary = data.language
+    ? el("p", { className: "detected" }, "Detected language: ", el("strong", { textContent: data.language.name }))
+    : el("p", { className: "detected", textContent: "The language could not be identified with confidence." });
+  const list = el("ol", { className: "sentences" },
+    ...data.lines.map((line) => el("li", {}, el("strong", { textContent: `${line.name}: ` }), line.text)));
+  showResults(el("h2", { textContent: "Language identification" }), summary,
+    el("section", {}, el("h2", { textContent: "Per line" }), list), rawJson(data));
+}
+
+function renderAnalysis(text, data) {
+  const how = data.detected ? "Detected language: " : "Language: ";
+  const nodes = [el("p", { className: "detected" }, how, el("strong", { textContent: data.language.name }))];
+  const r = data.results;
+
+  if (r.pos) nodes.push(section("Part of speech tags", tokenChips(r.pos, true), posLegend(r.pos)));
+  else if (r.tokenise) nodes.push(section("Tokens", tokenChips(r.tokenise, false)));
+  if (r.pos && r.tokenise && r.tokenise.length !== r.pos.length) {
+    nodes.push(section("Tokens", tokenChips(r.tokenise, false)));
+  }
+  if (r.entities) nodes.push(section("Named entities", entityText(text, r.entities), entityLegend(r.entities)));
+  if (r.sentences) {
+    nodes.push(section("Sentences", el("ol", { className: "sentences" },
+      ...r.sentences.map((s) => el("li", { textContent: s.text })))));
+  }
+  nodes.push(rawJson(data));
+  showResults(...nodes);
+}
+
+function section(title, ...content) {
+  return el("section", {}, el("h2", { textContent: title }), ...content);
+}
+
+function posGroup(tag) {
+  const match = POS_GROUPS.find(([, pattern]) => pattern.test(tag || ""));
+  return match ? match[0] : "other";
+}
+
+function tokenChips(tokens, withTags) {
+  if (!tokens.length) return el("p", { className: "empty", textContent: "No tokens." });
+  return el("div", { className: "chips" }, ...tokens.map((token) => {
+    if (!withTags) return el("span", { className: "chip plain", textContent: token.text });
+    return el("span", { className: `chip pos-${posGroup(token.pos)}`, title: `${token.text}: ${token.pos}` },
+      el("span", { textContent: token.text }), el("span", { className: "tag", textContent: token.pos }));
+  }));
+}
+
+function posLegend(tokens) {
+  const used = new Set(tokens.map((t) => posGroup(t.pos)));
+  const items = POS_GROUPS.filter(([key]) => used.has(key))
+    .map(([key, , name]) => el("span", {}, el("i", { className: `pos-${key}` }), name));
+  if (used.has("other")) items.push(el("span", {}, el("i", { className: "pos-other" }), "Other"));
+  return el("div", { className: "legend" }, ...items);
+}
+
+function entityText(text, entities) {
+  if (!entities.length) return el("p", { className: "empty", textContent: "No named entities found." });
+  const out = el("div", { className: "entity-text" });
+  let cursor = 0;
+  [...entities].sort((a, b) => a.start - b.start).forEach((entity) => {
+    if (entity.start < cursor) return;  // skip overlaps
+    out.append(text.slice(cursor, entity.start));
+    out.append(el("mark", { className: `ent-${entity.label}`, title: ENTITY_LABELS[entity.label] || entity.label },
+      text.slice(entity.start, entity.end), el("small", { textContent: entity.label })));
+    cursor = entity.end;
+  });
+  out.append(text.slice(cursor));
+  return out;
+}
+
+function entityLegend(entities) {
+  const used = [...new Set(entities.map((e) => e.label))];
+  return el("div", { className: "legend" }, ...used.map((label) =>
+    el("span", {}, el("i", { className: `ent-${label}` }), ENTITY_LABELS[label] || label)));
+}
+
+$("form").addEventListener("submit", (event) => { event.preventDefault(); run("analyse"); });
+$("identify").addEventListener("click", () => run("identify"));
+$("language").addEventListener("change", updateTaskAvailability);
+init();
+</script>
+</body>
+</html>
